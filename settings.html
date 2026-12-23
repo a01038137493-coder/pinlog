@@ -265,8 +265,8 @@
         pwBtn.addEventListener("click", async () => {
           if (!confirm(dtT("이 계정의 고유 연결 암호를 만듭니다. 한 번 만들면 바뀌지 않아요. 계속할까요?",
                            "This creates this account's permanent connect password. Continue?"))) return;
-          const pw = Array.from(crypto.getRandomValues(new Uint8Array(10)))
-            .map((b) => "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"[b % 56]).join("");
+          const pw = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+            .map((b) => "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"[b % 54]).join("");
           const { error } = await supabaseClient.auth.updateUser({ password: pw });
           if (error) { showToast(dtT("암호를 만들지 못했어요", "Couldn't create password"), "error"); return; }
           await supabaseClient.from("connect_keys").upsert({ user_id: user.id, password: pw, updated_at: new Date().toISOString() });

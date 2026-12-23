@@ -1,0 +1,11 @@
+# 웹에 공개하면 안 되는 내부 파일 (DB 권한 규칙·서명 프로필·네이티브 소스)
+/sql
+/supabase
+/ios
+/android
+/resources
+/scripts
+/DESIGN_GUIDELINES.md
+/README.md
+/capacitor.config.json
+/clipsync/README.md
