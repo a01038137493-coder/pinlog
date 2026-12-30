@@ -3558,3 +3558,10 @@ main.container.clip { max-width: 720px; margin: 0 auto; }
 .clip__img { display: block; max-width: 100%; max-height: 150px; border-radius: 8px; }
 a.clip__pc-btn { display: block; text-decoration: none; color: var(--text); box-sizing: border-box; }
 .clip__pc-alt { display: block; margin-top: 8px; border: none; background: none; font: inherit; font-size: 0.76rem; font-weight: 700; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* 사이드바(탭바) 없는 화면은 가운데 정렬 — 위의 '본문 좌측 정렬'(태블릿·웹)은 사이드바 옆에 붙이려는 것이라
+   시작하기·계정·알림·마이페이지처럼 탭바 없는 화면까지 왼쪽 끝에 붙던 문제(26-12-30) */
+@media (min-width: 768px) {
+  body:not(.has-tabbar) main.container,
+  html.dt-web body:not(.has-tabbar) main.container { margin-left: auto; }
+}

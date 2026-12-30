@@ -884,9 +884,11 @@
           a.setAttribute("href", "/app");
         });
         // 로그인 버튼 → 로그아웃 (모달 열기 리스너는 노드 교체로 제거)
-        const login = document.querySelector(".nav__login");
+        // .nav__login 은 '제품 둘러보기'에도 붙어 있어 id 로 집는다(클래스로 집으면 그걸 바꿔 로그인·로그아웃이 같이 보임)
+        const login = document.getElementById("nav-login");
         if (login) {
           const out = login.cloneNode(true);
+          out.removeAttribute("id");
           out.textContent = "로그아웃";
           out.setAttribute("href", "#");
           out.addEventListener("click", async (e) => {
