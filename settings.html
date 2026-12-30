@@ -199,6 +199,12 @@
       const goalBox = document.getElementById("ut-goal");
       const errEl = document.getElementById("ut-error");
       let picked = (profile && profile.user_type) || "exam";
+      /* 26-12-30: 새로 수험생을 고르는 길은 닫는다 — 일반 사용자에겐 수험생 선택지를 안 보여준다.
+         이미 수험생인 사람은 그대로 둘 다 보인다(일반으로 옮길 수 있게). */
+      if (picked === "general") {
+        const examOpt = sheet.querySelector('.onb__opt[data-type="exam"]');
+        if (examOpt) examOpt.hidden = true;
+      }
 
       const paint = () => {
         utLabel.textContent = picked === "general" ? "일반 사용자" : "수험생";
