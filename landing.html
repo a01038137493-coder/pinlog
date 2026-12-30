@@ -387,6 +387,8 @@
     .dskmenu span { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 9px; font-size: 12.6px; font-weight: 600; color: var(--text); }
     .dskmenu span.is-on { background: #fef2f1; color: #d92d20; font-weight: 700; }
     .dskmain { flex: 1; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+    .dskhome, .dskalt { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .dskhome[hidden], .dskalt[hidden] { display: none; }
     .dskclock { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: #141414; }
     .dskdate { font-size: 15px; font-weight: 800; margin-top: 4px; color: #141414; }
     .dskgreet { font-size: 12.6px; color: #6b6b6b; }
@@ -698,6 +700,8 @@
                 </div>
               </aside>
               <div class="dskmain">
+                <div id="dsk-alt" class="dskalt" hidden></div>
+                <div id="dsk-home" class="dskhome">
                 <div class="dskhead">
                   <p class="dskclock">오전 2:21</p>
                   <p class="dskdate">7월 28일 (화)</p>
@@ -734,13 +738,14 @@
                   </div>
                   <div class="dskcard dsknote" id="dsk-note"></div>
                 </div>
+                </div>
               </div>
             </div>
             </div>
             </div>
             <div class="dskctl">
-              <div class="dskdots" id="dsk-dots"><button type="button" class="is-on"></button><button type="button"></button><button type="button"></button></div>
-              <p id="dsk-cap">할 일을 고르면 오른쪽에 메모가 열려요</p>
+              <div class="dskdots" id="dsk-dots"><button type="button" class="is-on"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
+              <p id="dsk-cap">체크하면 진행률이 바로 올라가요</p>
             </div>
           </div>
         </div>
@@ -867,7 +872,7 @@
 
   <script src="/js/vendor/supabase.js"></script>
   <script src="/js/supabaseClient.js?v=mock19"></script>
-  <script src="/js/landing-demo.js?v=3"></script>
+  <script src="/js/landing-demo.js?v=4"></script>
   <script>
     // 로그인 상태면 CTA를 "내 핀로그 열기"로, 비로그인이면 우상단 로그인 팝업 표시
     (async () => {

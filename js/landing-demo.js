@@ -25,6 +25,8 @@
     "- 금요일까지 팀에 공유하기"
   ];
   var SCENE_MS = 6500;
+  /* 폰이 장면을 바꾸면 데스크톱도 같은 장면으로 (폰이 주인, 데스크톱 점은 폰을 움직인다) */
+  var bus = { phone: null, desk: null };
   var copy = function (a) { return a.map(function (b) { return Object.assign({}, b); }); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
@@ -148,11 +150,12 @@
         '<div style="padding:40px 20px 14px;background:#111;color:#fff;"><b style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">메모</b></div>' +
         '<div style="padding:14px 18px 0;">' +
         '<div style="background:#fff;border:1px solid #ededed;border-radius:14px;padding:12px 15px;font-size:13.3px;color:#9a9a9a;">메모 검색</div>' +
-        '<div style="display:flex;gap:8px;margin-top:12px;">' +
-        '<span style="background:#111;color:#fff;border-radius:999px;padding:7px 14px;font-size:12.3px;font-weight:800;">전체 4</span>' +
-        '<span style="background:#fff;border:1px solid #ededed;color:#141414;border-radius:999px;padding:7px 14px;font-size:12.3px;font-weight:700;">업무 2</span>' +
-        '<span style="background:#fff;border:1px solid #ededed;color:#141414;border-radius:999px;padding:7px 14px;font-size:12.3px;font-weight:700;">일상 2</span>' +
-        '<span style="border:1px dashed #d6d6d6;color:#9a9a9a;border-radius:999px;padding:7px 14px;font-size:12.3px;font-weight:700;">폴더 관리</span></div>' +
+        /* 칩은 한 줄 고정(줄바꿈되면 동그랗게 찌그러지며 글자가 잘림) */
+        '<div style="display:flex;gap:6px;margin-top:12px;overflow:hidden;">' +
+        '<span style="flex:none;white-space:nowrap;background:#111;color:#fff;border-radius:999px;padding:7px 12px;font-size:12.3px;font-weight:800;">전체 4</span>' +
+        '<span style="flex:none;white-space:nowrap;background:#fff;border:1px solid #ededed;color:#141414;border-radius:999px;padding:7px 12px;font-size:12.3px;font-weight:700;">업무 2</span>' +
+        '<span style="flex:none;white-space:nowrap;background:#fff;border:1px solid #ededed;color:#141414;border-radius:999px;padding:7px 12px;font-size:12.3px;font-weight:700;">일상 2</span>' +
+        '<span style="flex:none;white-space:nowrap;border:1px dashed #d6d6d6;color:#9a9a9a;border-radius:999px;padding:7px 12px;font-size:12.3px;font-weight:700;">폴더 관리</span></div>' +
         '<p style="font-size:12.3px;font-weight:800;color:#6b6b6b;margin:18px 2px 8px;">고정된 메모</p>' +
         card("주간 회의 정리", "오늘 오전 1:50 &nbsp; - 신규 기능 일정 확정 - 디자인 시안은 금요일까지 공유", 0.05, true) +
         '<p style="font-size:12.3px;font-weight:800;color:#6b6b6b;margin:18px 2px 8px;">메모</p>' +
@@ -263,8 +266,10 @@
       } else {
         paintScene();
       }
+      if (bus.desk) bus.desk(i);
       at(SCENE_MS, function () { run((i + 1) % 4); });
     }
+    bus.phone = run;
 
     stepsEl.forEach(function (b, i) { b.addEventListener("click", function () { run(i); }); });
 
@@ -290,7 +295,9 @@
     var addEl = document.getElementById("dsk-add");
     var capEl = document.getElementById("dsk-cap");
     var dots = Array.prototype.slice.call(document.querySelectorAll("#dsk-dots button"));
-    var CAPTIONS = ["할 일을 고르면 오른쪽에 메모가 열려요", "체크하면 진행률이 바로 올라가요", "＋ 새로 만들기 — 할 일 · 일정 · 메모 · 파일"];
+    var homeEl = document.getElementById("dsk-home");
+    var altEl = document.getElementById("dsk-alt");
+    var CAPTIONS = ["체크하면 진행률이 바로 올라가요", "＋ 새로 만들기 — 할 일 · 일정 · 메모 · 파일", "캘린더 — 날짜를 고르면 오른쪽에 그날 일정", "메모 — 폴더로 나누고 고정한 메모는 위에"];
 
     var NAV = [
       ['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>', "홈"],
@@ -303,7 +310,9 @@
       return '<span class="dsknav__item' + (i === 0 ? " is-on" : "") + '">' + n[0] + "<span>" + n[1] + "</span></span>";
     }).join("");
 
-    var st = { scene: 0, items: copy(BASE), sel: -1, lines: 0, typing: false, typed: "" };
+    var navItems = Array.prototype.slice.call(navEl.children);
+
+    var st = { scene: 0, items: copy(BASE), sel: 0, lines: 4, typing: false, typed: "", calDay: 28 };
     var timers = [], typer = null;
     function clearT() { timers.forEach(clearTimeout); timers = []; if (typer) { clearInterval(typer); typer = null; } }
     function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -344,42 +353,99 @@
       }
     }
 
+    var CARD = "background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.06);";
+    var EVENTS = {
+      28: [{ time: "오후 2:00", title: "팀 미팅" }, { time: "오후 7:30", title: "필라테스" }],
+      29: [{ time: "오전 11:00", title: "치과 예약" }],
+      31: [{ time: "오후 6:30", title: "프로젝트 마감 회의" }, { time: "오후 8:00", title: "캠핑 짐 챙기기" }]
+    };
+    var DOWS = ["월", "화", "수", "목", "금", "토", "일"];
+
+    function calView() {
+      var cells = DOWS.map(function (d, i) {
+        return '<span style="font-size:11px;font-weight:700;padding:2px 0 6px;color:' + (i === 5 ? "#3672e0" : i === 6 ? "#f04438" : "#9a9a9a") + ';">' + d + "</span>";
+      }).join("") + "<span></span><span></span>";
+      for (var n = 1; n <= 31; n++) {
+        var sel = n === st.calDay;
+        cells += '<span style="position:relative;height:50px;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;font-size:12.6px;font-variant-numeric:tabular-nums;' +
+          (sel ? "background:#ececea;border-radius:12px;" : "") + '">' +
+          (sel ? '<b style="width:26px;height:26px;margin-top:-4px;border-radius:50%;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;">' + n + "</b>"
+               : '<span style="color:#141414;">' + n + "</span>") +
+          (EVENTS[n] || n === 24 || n === 26 || n === 27 ? '<i style="width:4px;height:4px;border-radius:50%;background:#f04438;"></i>' : "") + "</span>";
+      }
+      var evs = (EVENTS[st.calDay] || []).map(function (e) {
+        return '<div style="display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #f2f2f1;animation:popin 0.28s ease both;">' +
+          '<b style="flex:none;color:#f04438;font-size:12.3px;font-weight:800;">' + e.time + '</b><span style="font-size:13.3px;font-weight:600;">' + esc(e.title) + "</span></div>";
+      }).join("");
+      var dow = DOWS[(st.calDay + 1) % 7];
+      return '<div><p class="dskclock">2026년 7월</p><p class="dskgreet" style="margin-top:6px;">7월 전체 일정 <b style="color:#f04438;">7개</b> · 오늘 <b style="color:#f04438;">2개</b></p></div>' +
+        '<div class="dskcols">' +
+        '<div style="' + CARD + 'padding:16px 14px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;">' + cells + "</div>" +
+        '<div style="' + CARD + 'padding:18px 20px;min-height:300px;">' +
+        '<b style="display:block;font-size:14.3px;font-weight:800;margin-bottom:6px;">7월 ' + st.calDay + "일 (" + dow + ")</b>" + evs +
+        '<p style="font-size:12.3px;font-weight:800;color:#6b6b6b;margin-top:18px;">다가오는 일정</p>' +
+        '<p style="font-size:12.6px;color:#6b6b6b;margin-top:8px;">8/2 (일) &nbsp;가족 모임</p></div></div>';
+    }
+
+    function memoView() {
+      var chip = function (t, on, dash) {
+        return '<span style="flex:none;white-space:nowrap;border-radius:999px;padding:7px 14px;font-size:12.3px;font-weight:' + (on ? 800 : 700) + ";" +
+          (on ? "background:#111;color:#fff;" : dash ? "border:1px dashed #d6d6d6;color:#9a9a9a;" : "background:#fff;border:1px solid #ededed;color:#141414;") + '">' + t + "</span>";
+      };
+      var row = function (title, sub, on, pin, d) {
+        return '<div style="position:relative;padding:12px 14px;border-radius:12px;' + (on ? "background:#fef2f1;" : "") + "animation:popin 0.3s ease both " + d + 's;">' +
+          '<b style="display:block;font-size:13.3px;font-weight:800;">' + (pin ? '<span style="color:#f04438;">● </span>' : "") + title + "</b>" +
+          '<p style="font-size:11.9px;color:#9a9a9a;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + sub + "</p></div>";
+      };
+      return '<div><p class="dskclock">메모</p><p class="dskgreet" style="margin-top:6px;">폴더로 나누고, 자주 보는 메모는 위에 고정해요</p></div>' +
+        '<div style="display:flex;gap:8px;">' + chip("전체 4", true) + chip("업무 2") + chip("일상 2") + chip("폴더 관리", false, true) + "</div>" +
+        '<div class="dskcols">' +
+        '<div style="' + CARD + 'padding:10px;">' +
+        row("주간 회의 정리", "오늘 오전 1:50 · 신규 기능 일정 확정", true, true, 0.05) +
+        row("프로젝트 아이디어", "7월 27일 · 온보딩 화면 단순화", false, false, 0.14) +
+        row("장보기 목록", "7월 26일 · 우유 · 달걀 · 과일", false, false, 0.23) +
+        row("여행 준비물", "7월 24일 · 보조배터리 · 선크림", false, false, 0.32) + "</div>" +
+        '<div class="dskcard dsknote"><b>주간 회의 정리</b>' +
+        ["- 신규 기능 일정 확정", "- 디자인 시안은 금요일까지 공유", "- 다음 회의: 월요일 오전 10시"].map(function (t, k) {
+          return '<p style="animation-delay:' + (0.3 + k * 0.25) + 's;">' + esc(t) + "</p>";
+        }).join("") + "</div></div>";
+    }
+
     function paintChrome() {
       menuEl.hidden = !st.menu;
       capEl.textContent = CAPTIONS[st.scene];
       dots.forEach(function (d, i) { d.classList.toggle("is-on", i === st.scene); });
+      var navOn = st.scene === 2 ? 1 : st.scene === 3 ? 2 : 0;
+      navItems.forEach(function (n, i) { n.classList.toggle("is-on", i === navOn); });
+      var alt = st.scene >= 2;
+      homeEl.hidden = alt;
+      altEl.hidden = !alt;
+      if (alt) altEl.innerHTML = st.scene === 2 ? calView() : memoView();
     }
 
     function paintAll() { paintTodos(); paintNote(); paintChrome(); }
 
     function dtap(i) {
-      st.sel = i;
       st.items = st.items.map(function (it, k) { return k === i ? Object.assign({}, it, { done: true }) : it; });
       paintTodos();
     }
 
+    /* 장면 번호는 폰과 같다: 0 체크 · 1 추가 · 2 캘린더 · 3 메모. 타이밍도 폰에 맞췄다. */
     function run(i) {
       clearT();
       st.scene = i; st.menu = false; st.typing = false; st.typed = "";
+      st.items = copy(BASE); st.sel = 0; st.lines = 4;
       if (i === 0) {
-        st.items = copy(BASE); st.sel = -1; st.lines = 0;
         paintAll();
-        at(700, function () { st.sel = 0; paintTodos(); });
-        [1500, 2300, 3100, 3900].forEach(function (ms, k) {
-          at(ms, function () { st.lines = k + 1; paintNote(); });
-        });
+        at(1100, function () { dtap(0); });
+        at(2700, function () { dtap(1); });
+        at(4300, function () { dtap(2); });
       } else if (i === 1) {
-        st.items = copy(BASE); st.sel = 0; st.lines = 4;
+        st.sel = -1;
         paintAll();
-        at(1000, function () { dtap(0); });
-        at(2600, function () { dtap(1); });
-        at(4200, function () { dtap(2); });
-      } else {
-        st.items = copy(BASE); st.sel = -1; st.lines = 4;
-        paintAll();
-        at(600, function () { st.menu = true; paintChrome(); });
-        at(1800, function () { st.menu = false; st.typing = true; paintChrome(); paintTodos(); });
-        at(2100, function () {
+        at(300, function () { st.menu = true; paintChrome(); });
+        at(900, function () { st.menu = false; st.typing = true; paintChrome(); paintTodos(); });
+        at(1100, function () {
           var n = 0;
           typer = setInterval(function () {
             n += 1;
@@ -389,16 +455,24 @@
             if (n >= NEW_TEXT.length) { clearInterval(typer); typer = null; }
           }, 85);
         });
-        at(4200, function () {
-          st.typing = false; st.typed = ""; st.sel = 0;
+        at(3850, function () {
+          st.typing = false; st.typed = "";
           st.items = [{ text: NEW_TEXT, star: true }].concat(st.items);
           paintTodos();
         });
+      } else if (i === 2) {
+        st.calDay = 28;
+        paintAll();
+        at(1900, function () { st.calDay = 29; paintChrome(); });
+        at(4100, function () { st.calDay = 31; paintChrome(); });
+      } else {
+        paintAll();
       }
-      at(SCENE_MS + 1200, function () { run((i + 1) % 3); });
     }
+    bus.desk = run;
+    paintAll();
 
-    dots.forEach(function (d, i) { d.addEventListener("click", function () { run(i); }); });
+    dots.forEach(function (d, i) { d.addEventListener("click", function () { if (bus.phone) bus.phone(i); else run(i); }); });
 
     /* 무대(폰+창 1240px)를 컨테이너 폭에 맞춰 통째로 축소 */
     var stage = document.getElementById("demo-stage");
@@ -444,14 +518,6 @@
     window.addEventListener("load", fit);
     fit();
     setTimeout(fit, 400);
-
-    var started = false;
-    function start() { if (!started) { started = true; run(0); } }
-    var sec = document.getElementById("demo");
-    if ("IntersectionObserver" in window && sec) {
-      new IntersectionObserver(function (es, io) {
-        es.forEach(function (e) { if (e.isIntersecting) { start(); io.disconnect(); } });
-      }, { threshold: 0.15 }).observe(sec);
-    } else start();
+    /* 시작·순환은 폰 데모가 맡는다(bus.desk 로 같은 장면을 받는다) */
   })();
 })();

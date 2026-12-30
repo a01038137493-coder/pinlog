@@ -24,7 +24,51 @@
       아래 이메일로 편하게 문의해 주세요.
     </p>
 
-    <a href="mailto:a01038137493@gmail.com" class="btn btn--primary btn--block btn--lg">이메일로 문의하기</a>
+    <div class="support-mail">
+      <span class="support-mail__addr" id="supportAddr">a01038137493@gmail.com</span>
+      <button type="button" class="support-mail__copy" id="supportCopy">복사</button>
+    </div>
+
+    <a href="mailto:a01038137493@gmail.com" id="supportMailto" class="btn btn--primary btn--block btn--lg">이메일로 문의하기</a>
+    <p class="support-mail__hint" id="supportHint" aria-live="polite">메일 앱이 열리지 않으면 위 주소로 보내 주세요.</p>
+
+    <style>
+      .support-mail { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 12px 12px 12px 16px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f9fafb; }
+      .support-mail__addr { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: #111; overflow-wrap: anywhere; text-align: left; user-select: all; }
+      .support-mail__copy { flex-shrink: 0; white-space: nowrap; padding: 8px 14px; border: 0; border-radius: 8px; background: #111; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .support-mail__hint { margin: 10px 0 0; font-size: 12.5px; color: #6b7280; text-align: center; }
+    </style>
+    <script>
+      (function () {
+        var addr = document.getElementById("supportAddr").textContent.trim();
+        var hint = document.getElementById("supportHint");
+        var copyBtn = document.getElementById("supportCopy");
+        function copy(done) {
+          var ok = function () { done && done(true); };
+          var fail = function () {
+            var t = document.createElement("textarea");
+            t.value = addr; t.style.position = "fixed"; t.style.opacity = "0";
+            document.body.appendChild(t); t.select();
+            var r = false; try { r = document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(t); done && done(r);
+          };
+          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(addr).then(ok, fail);
+          else fail();
+        }
+        copyBtn.addEventListener("click", function () {
+          copy(function (r) {
+            copyBtn.textContent = r ? "복사됨" : "복사 실패";
+            setTimeout(function () { copyBtn.textContent = "복사"; }, 1800);
+          });
+        });
+        // 메일 앱이 없는 PC 에서는 mailto 가 아무 반응이 없다 → 누르면 주소도 같이 복사해 둔다
+        document.getElementById("supportMailto").addEventListener("click", function () {
+          copy(function (r) {
+            if (r) hint.textContent = "주소를 복사했어요. 메일 앱이 안 열리면 붙여 넣어 보내 주세요.";
+          });
+        });
+      })();
+    </script>
 
     <p class="auth-alt" style="margin-top: 20px;">
       <a href="/privacy.html">개인정보처리방침</a>
